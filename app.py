@@ -688,13 +688,96 @@ with upload_tab:
                     f"{len(report_df):,} rows"
                 )
 
+               
                 st.write("Columns detected:")
                 st.code(", ".join(map(str, report_df.columns)))
 
-                st.dataframe(
-                    report_df.head(10),
-                    use_container_width=True
+                display_df = report_df.copy()
+
+                # Automatically filter NSE NIFTY 50 contracts
+                if exchange == "NSE" and "TckrSymb" in report_df.columns:
+                    symbols = (
+                        report_df["TckrSymb"]
+                        .astype(str)
+                        .str.strip()
+                        .str.upper()
+                    )
+
+                    display_df = report_df.loc[
+                        symbols == "NIFTY"
+                    ].copy()
+
+                    if display_df.empty:
+                        st.warning(
+                            "No NIFTY contracts found in this file."
+                        )
+                    else:
+                        st.success(
+                            f"Found {len(display_df):,} NIFTY contracts."
+                        )
+
+                        numeric_fields = [
+                            "StrkPric", "ClsPric", "OpnIntrst",
+                            "ChngInOpnIntrst", "TtlTradgVol"
+                        ]
+
+                        for col in numeric_fields:
+                            if col in display_df.columns:
+                                display_df[col] = pd.to_numeric(
+                                    display_df[col],
+                                    errors="coerce"
+                                )
+
+                        if "OptnTp" in display_df.columns:
+                            st.write(
+                                "Option types:",
+                                ", ".join(
+                                    sorted(
+                                        display_df["OptnTp"]
+                                        .dropna()
+                                        .astype(str)
+                                        .unique()
+                                    )
+                                )
+                            )
+
+                        if "XpryDt" in display_df.columns:
+                            st.write(
+                                "Available expiries:",
+                                ", ".join(
+                                    sorted(
+                                        display_df["XpryDt"]
+                                        .dropna()
+                                        .astype(str)
+                                        .unique()
+                                    )
+                                )
+                            )
+
+                        st.subheader("NIFTY option contracts")
+
+                elif exchange == "BSE":
+                    st.info(
+                        "BSE file detected. SENSEX filtering "
+                        "will be added after checking its columns."
+                    )
+
+                if not display_df.empty:
+                    st.dataframe(
+                        display_df.head(100),
+                        use_container_width=True
+                    )
+
+                st.download_button(
+                    "Download filtered exchange data",
+                    data=display_df.to_csv(
+                        index=False
+                    ).encode("utf-8"),
+                    file_name="filtered_exchange_data.csv",
+                    mime="text/csv",
+                    key="preview_" + uploaded_report.name
                 )
+
 
                 st.download_button(
                     "Download processed preview",
