@@ -553,3 +553,165 @@ st.caption(
     "Gamma Blast Radar | Free Edition | Experimental research tool. "
     "No guaranteed accuracy or live exchange feed."
 )
+
+# ==================================================
+# 4. NSE + BSE EXCHANGE DATA CENTRE
+# ==================================================
+
+import io
+import zipfile
+
+st.divider()
+st.header("4. NSE + BSE EXCHANGE DATA CENTRE")
+
+st.info(
+    "Exchange reports are downloaded from official exchange websites. "
+    "This module does not claim to provide live streaming data."
+)
+
+nse_tab, bse_tab, upload_tab = st.tabs([
+    "NSE Reports",
+    "BSE Reports",
+    "Import Exchange Files"
+])
+
+with nse_tab:
+    st.subheader("National Stock Exchange")
+
+    st.markdown(
+        "[Open official NSE derivatives reports](https://www.nseindia.com/all-reports-derivatives)"
+    )
+
+    st.markdown(
+        "[Open NSE option chain](https://www.nseindia.com/option-chain)"
+    )
+
+    st.write("Useful reports to download:")
+    st.markdown("""
+    - UDiFF Common Bhavcopy Final (ZIP)
+    - Daily Settlement Prices (CSV)
+    - Daily Volatility (CSV)
+    - Contract Files
+    """)
+
+    st.caption(
+        "Bhavcopy and settlement reports are generally end-of-day "
+        "data, not live intraday candles."
+    )
+
+with bse_tab:
+    st.subheader("Bombay Stock Exchange")
+
+    st.markdown(
+        "[Open official BSE derivatives option chain](https://www.bseindia.com/markets/Derivatives/DeriReports/DeriOptionchain.html)"
+    )
+
+    st.markdown(
+        "[Open BSE website](https://www.bseindia.com/)"
+    )
+
+    st.write(
+        "Download available derivatives reports from BSE "
+        "and import them in the next tab."
+    )
+
+with upload_tab:
+    st.subheader("Import official exchange reports")
+
+    exchange = st.selectbox(
+        "Select exchange",
+        ["NSE", "BSE"]
+    )
+
+    report_files = st.file_uploader(
+        "Upload downloaded exchange reports",
+        type=["csv", "xlsx", "xls", "zip"],
+        accept_multiple_files=True,
+        key="exchange_reports"
+    )
+
+    if report_files:
+        for uploaded_report in report_files:
+            st.markdown("---")
+            st.write("File:", uploaded_report.name)
+
+            try:
+                name = uploaded_report.name.lower()
+                raw_bytes = uploaded_report.getvalue()
+
+                if name.endswith(".csv"):
+                    report_df = pd.read_csv(
+                        io.BytesIO(raw_bytes)
+                    )
+
+                elif name.endswith(".xlsx"):
+                    report_df = pd.read_excel(
+                        io.BytesIO(raw_bytes)
+                    )
+
+                elif name.endswith(".xls"):
+                    report_df = pd.read_excel(
+                        io.BytesIO(raw_bytes),
+                        engine="xlrd"
+                    )
+
+                elif name.endswith(".zip"):
+                    with zipfile.ZipFile(
+                        io.BytesIO(raw_bytes)
+                    ) as archive:
+                        csv_names = [
+                            n for n in archive.namelist()
+                            if n.lower().endswith(".csv")
+                        ]
+
+                        if not csv_names:
+                            st.warning(
+                                "No CSV file found inside this ZIP."
+                            )
+                            continue
+
+                        selected_csv = st.selectbox(
+                            "Select CSV inside " + uploaded_report.name,
+                            csv_names,
+                            key="zip_" + uploaded_report.name
+                        )
+
+                        with archive.open(selected_csv) as file:
+                            report_df = pd.read_csv(file)
+
+                else:
+                    st.warning("Unsupported file format.")
+                    continue
+
+                st.success(
+                    f"{exchange} report loaded: "
+                    f"{len(report_df):,} rows"
+                )
+
+                st.write("Columns detected:")
+                st.code(", ".join(map(str, report_df.columns)))
+
+                st.dataframe(
+                    report_df.head(10),
+                    use_container_width=True
+                )
+
+                st.download_button(
+                    "Download processed preview",
+                    data=report_df.head(1000).to_csv(
+                        index=False
+                    ).encode("utf-8"),
+                    file_name="exchange_preview.csv",
+                    mime="text/csv",
+                    key="preview_" + uploaded_report.name
+                )
+
+            except Exception as error:
+                st.error(
+                    f"Could not read {uploaded_report.name}: {error}"
+                )
+
+st.caption(
+    "Exchange Data Centre | Official report links and file importer. "
+    "Uploaded reports are not automatically converted into live signals."
+)
