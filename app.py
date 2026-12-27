@@ -1,5 +1,5 @@
 
-                if not display_df.empty:
+              import zipfile
                     st.dataframe(
                         display_df.head(100),
                         use_container_width=True
