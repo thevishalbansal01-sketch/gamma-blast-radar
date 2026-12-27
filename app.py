@@ -756,45 +756,37 @@ with upload_tab:
 
                         st.subheader("NIFTY option contracts")
 
-                elif exchange == "BSE":
-                    st.info(
-                        "BSE file detected. SENSEX filtering "
-                        "will be added after checking its columns."
-                    )
+               elif exchange == "BSE":
+    symbol_col = next(
+        (
+            col for col in report_df.columns
+            if str(col).strip().lower()
+            in ["tckrsymb", "symbol", "underlying", "underlyingsymbol"]
+        ),
+        None
+    )
 
-                if not display_df.empty:
-                    st.dataframe(
-                        display_df.head(100),
-                        use_container_width=True
-                    )
+    if symbol_col:
+        symbols = (
+            report_df[symbol_col]
+            .astype(str)
+            .str.strip()
+            .str.upper()
+        )
 
-                st.download_button(
-                    "Download filtered exchange data",
-                    data=display_df.to_csv(
-                        index=False
-                    ).encode("utf-8"),
-                    file_name="filtered_exchange_data.csv",
-                    mime="text/csv",
-                    key="preview_" + uploaded_report.name
-                )
+        display_df = report_df.loc[
+            symbols.str.contains("SENSEX", na=False)
+        ].copy()
 
-
-                st.download_button(
-                    "Download processed preview",
-                    data=report_df.head(1000).to_csv(
-                        index=False
-                    ).encode("utf-8"),
-                    file_name="exchange_preview.csv",
-                    mime="text/csv",
-                    key="preview_" + uploaded_report.name
-                )
-
-            except Exception as error:
-                st.error(
-                    f"Could not read {uploaded_report.name}: {error}"
-                )
-
-st.caption(
-    "Exchange Data Centre | Official report links and file importer. "
-    "Uploaded reports are not automatically converted into live signals."
-)
+        if display_df.empty:
+            st.warning("No SENSEX contracts found in this file.")
+        else:
+            st.success(
+                f"Found {len(display_df):,} SENSEX contracts."
+            )
+            st.subheader("SENSEX option contracts")
+    else:
+        st.warning(
+            "Could not identify the SENSEX symbol column. "
+            "Please check the file columns."
+        )
