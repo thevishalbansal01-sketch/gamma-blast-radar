@@ -756,37 +756,45 @@ with upload_tab:
 
                         st.subheader("NIFTY option contracts")
 
-               elif exchange == "BSE":
-    symbol_col = next(
-        (
-            col for col in report_df.columns
-            if str(col).strip().lower()
-            in ["tckrsymb", "symbol", "underlying", "underlyingsymbol"]
-        ),
-        None
-    )
+             
+                elif exchange == "BSE":
+                    symbol_col = next(
+                        (
+                            col for col in report_df.columns
+                            if str(col).strip().lower()
+                            in [
+                                "tckrsymb",
+                                "symbol",
+                                "underlying",
+                                "underlyingsymbol"
+                            ]
+                        ),
+                        None
+                    )
 
-    if symbol_col:
-        symbols = (
-            report_df[symbol_col]
-            .astype(str)
-            .str.strip()
-            .str.upper()
-        )
+                    if symbol_col:
+                        symbols = (
+                            report_df[symbol_col]
+                            .astype(str)
+                            .str.strip()
+                            .str.upper()
+                        )
 
-        display_df = report_df.loc[
-            symbols.str.contains("SENSEX", na=False)
-        ].copy()
+                        display_df = report_df.loc[
+                            symbols.str.contains("SENSEX", na=False)
+                        ].copy()
 
-        if display_df.empty:
-            st.warning("No SENSEX contracts found in this file.")
-        else:
-            st.success(
-                f"Found {len(display_df):,} SENSEX contracts."
-            )
-            st.subheader("SENSEX option contracts")
-    else:
-        st.warning(
-            "Could not identify the SENSEX symbol column. "
-            "Please check the file columns."
-        )
+                        if display_df.empty:
+                            st.warning(
+                                "No SENSEX contracts found in this file."
+                            )
+                        else:
+                            st.success(
+                                f"Found {len(display_df):,} SENSEX contracts."
+                            )
+                            st.subheader("SENSEX option contracts")
+                    else:
+                        st.warning(
+                            "Could not identify the SENSEX symbol column. "
+                            "Please check the file columns."
+                        )
